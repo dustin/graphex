@@ -2,6 +2,7 @@
 
 ## Unreleased changes
 
+- `graphex cabal --include-library-other-modules` includes private source modules in selected libraries.
 - `graphex graph all` now fails when no modules match the query.
 
 ## 0.1.2.1
