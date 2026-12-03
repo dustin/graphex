@@ -94,7 +94,7 @@ data LibraryModuleScope = ExposedModulesOnly | IncludeLibraryOtherModules
   deriving stock (Show, Eq)
 
 discoverCabalModules :: CabalDiscoverOpts -> FilePath -> IO [Module]
-discoverCabalModules = discoverCabalModulesWith ExposedModulesOnly
+discoverCabalModules = discoverCabalModulesWith IncludeLibraryOtherModules
 
 discoverCabalModulesWith :: LibraryModuleScope -> CabalDiscoverOpts -> FilePath -> IO [Module]
 discoverCabalModulesWith scope CabalDiscoverOpts{..} cabalFile = do
@@ -213,7 +213,7 @@ data CabalGraph = CabalGraph
   }
 
 discoverCabalModuleGraph :: CabalDiscoverOpts -> IO CabalGraph
-discoverCabalModuleGraph = discoverCabalModuleGraphWith ExposedModulesOnly
+discoverCabalModuleGraph = discoverCabalModuleGraphWith IncludeLibraryOtherModules
 
 discoverCabalModuleGraphWith :: LibraryModuleScope -> CabalDiscoverOpts -> IO CabalGraph
 discoverCabalModuleGraphWith scope opts@CabalDiscoverOpts{..} = do

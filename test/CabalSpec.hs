@@ -54,6 +54,7 @@ exeModules =
 dummySublibModules :: [Module]
 dummySublibModules =
   [ Module "DummySublibModule" "dummy-sublib/DummySublibModule.hs"
+  , Module "DummyTest" "dummy-sublib/test/DummyTest.hs"
   ]
 
 defaultOpts :: CabalDiscoverOpts
@@ -94,11 +95,17 @@ unit_sublibCabalModules = mkDiscoverCabalModulesUnit dummySublibModules defaultO
 unit_sublibOtherModules :: IO ()
 unit_sublibOtherModules = do
   let opts = defaultOpts{toDiscover = pure $ CabalDiscover (CabalLibraryUnit (Just "graphex-dummy-sublib"))}
-  CabalGraph{..} <- discoverCabalModuleGraphWith IncludeLibraryOtherModules opts
+  CabalGraph{..} <- discoverCabalModuleGraph opts
   assertEqual "selected library source modules"
     (Set.fromList ["DummySublibModule", "DummyTest"]) (Map.keysSet modulesByName)
   assertEqual "private module imports"
     (Just $ Set.singleton "DummySublibModule") (Map.lookup "DummyTest" $ unGraph moduleGraph)
+
+unit_exposedLibraryModulesOnly :: IO ()
+unit_exposedLibraryModulesOnly = do
+  let opts = defaultOpts{toDiscover = pure $ CabalDiscover (CabalLibraryUnit (Just "graphex-dummy-sublib"))}
+  CabalGraph{..} <- discoverCabalModuleGraphWith ExposedModulesOnly opts
+  assertEqual "exposed library source modules" (Set.singleton "DummySublibModule") (Map.keysSet modulesByName)
 
 unit_defaultLibCabalModules :: IO ()
 unit_defaultLibCabalModules = mkDiscoverCabalModulesUnit libModules defaultOpts

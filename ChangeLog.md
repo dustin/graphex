@@ -2,7 +2,8 @@
 
 ## Unreleased changes
 
-- `graphex cabal --include-library-other-modules` includes private source modules in selected libraries.
+- `graphex cabal` includes private source modules in selected libraries by default.
+  Pass `--exposed-library-modules-only` for the previous behavior.
 - `graphex graph all` now fails when no modules match the query.
 
 ## 0.1.2.1
