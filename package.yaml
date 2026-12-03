@@ -69,6 +69,7 @@ default-extensions:
 
 internal-libraries:
   graphex-dummy-sublib:
+    exposed-modules: DummySublibModule
     source-dirs:
       - dummy-sublib
       - dummy-sublib/test

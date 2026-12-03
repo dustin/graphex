@@ -21,6 +21,7 @@ import           Graphex.LookingGlass
 
 data CabalOptions = CabalOptions
   { optToDiscover      :: [CabalDiscoverType]
+  , optLibraryModules  :: LibraryModuleScope
   , optIncludeExternal :: Bool
   , optNumJobs         :: Maybe Int
   , optPruneTo         :: [ModuleName]
@@ -51,6 +52,8 @@ cabalOptions = do
     , pure . CabalDiscover . CabalTestsUnit <$> strOption (long "discover-test" <> help "Discover specified test import dependencies")
     , pure . CabalDontDiscover . CabalTestsUnit <$> strOption (long "no-discover-test" <> help "Don't discover specified test import dependencies")
     ]
+  optLibraryModules <- flag IncludeLibraryOtherModules ExposedModulesOnly
+    (long "exposed-library-modules-only" <> help "Limit selected libraries to their exposed-modules")
   optIncludeExternal <- switch (long "include-external" <> help "Include external import dependencies")
   optNumJobs <- optional (option auto (long "jobs" <> short 'j' <> help "Number of worker threads to use"))
   optPruneTo <- many $ strOption (long "prune-to" <> help "Only discover import dependencies of the specified module(s)")
@@ -72,7 +75,7 @@ runCabal CabalOptions{..} = do
         , includeExternal = optIncludeExternal
         , ..
         }
-  mg <- discoverCabalModuleGraph discoverOpts <&> case optFileGraph of
+  mg <- discoverCabalModuleGraphWith optLibraryModules discoverOpts <&> case optFileGraph of
     True  -> convertGraph T.pack . mkCabalFileGraph
     False -> convertGraph unModuleName . moduleGraph
   BL.putStr $ encode $ toLookingGlass "Internal Package Dependencies" mempty mg

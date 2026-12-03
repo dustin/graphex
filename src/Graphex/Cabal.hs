@@ -7,7 +7,10 @@
 -- Originally cribbed from graphmod's 'Graphmod.CabalSupport'
 module Graphex.Cabal
   ( discoverCabalModules
+  , discoverCabalModulesWith
   , discoverCabalModuleGraph
+  , discoverCabalModuleGraphWith
+  , LibraryModuleScope (..)
   , CabalDiscoverOpts (..)
   , CabalDiscoverType (..)
   , CabalUnit (..)
@@ -86,20 +89,30 @@ sourceDirToFilePath :: FilePath -> FilePath
 sourceDirToFilePath = id
 #endif
 
+-- | Which modules to discover in each selected library.
+data LibraryModuleScope = ExposedModulesOnly | IncludeLibraryOtherModules
+  deriving stock (Show, Eq)
+
 discoverCabalModules :: CabalDiscoverOpts -> FilePath -> IO [Module]
-discoverCabalModules CabalDiscoverOpts{..} cabalFile = do
+discoverCabalModules = discoverCabalModulesWith IncludeLibraryOtherModules
+
+discoverCabalModulesWith :: LibraryModuleScope -> CabalDiscoverOpts -> FilePath -> IO [Module]
+discoverCabalModulesWith scope CabalDiscoverOpts{..} cabalFile = do
   gpd <- readGenericPackageDescription silent cabalFile
   let PackageDescription{..} = flattenPackageDescription gpd
   let candidateModules = mconcat
         [ do
             Library{..} <- mconcat [maybeToList library, subLibraries]
             srcDir <- hsSourceDirs libBuildInfo
-            exMod <- exposedModules
+            libMod <- case scope of
+              ExposedModulesOnly -> exposedModules
+              IncludeLibraryOtherModules ->
+                exposedModules ++ filter (`notElem` libBuildInfo.autogenModules) libBuildInfo.otherModules
             let name = unUnqualComponentName <$> libraryNameString libName
             guard $ Discovered == foldMap1 (`discoversUnit` CabalLibraryUnit name) toDiscover
             pure Module
-              { name = fromString $ mconcat $ intersperse "." $ Cabal.components exMod
-              , path = if exMod `elem` libBuildInfo.autogenModules then ModuleNoFile else ModuleFile $ sourceDirToFilePath srcDir </> Cabal.toFilePath exMod <.> ".hs"
+              { name = fromString $ mconcat $ intersperse "." $ Cabal.components libMod
+              , path = if libMod `elem` libBuildInfo.autogenModules then ModuleNoFile else ModuleFile $ sourceDirToFilePath srcDir </> Cabal.toFilePath libMod <.> ".hs"
               }
         , do
             Executable{..} <- executables
@@ -200,9 +213,12 @@ data CabalGraph = CabalGraph
   }
 
 discoverCabalModuleGraph :: CabalDiscoverOpts -> IO CabalGraph
-discoverCabalModuleGraph opts@CabalDiscoverOpts{..} = do
+discoverCabalModuleGraph = discoverCabalModuleGraphWith IncludeLibraryOtherModules
+
+discoverCabalModuleGraphWith :: LibraryModuleScope -> CabalDiscoverOpts -> IO CabalGraph
+discoverCabalModuleGraphWith scope opts@CabalDiscoverOpts{..} = do
   fs <- getDirectoryContents "."
-  mods <- fmap fold . traverse (discoverCabalModules opts) . filter ((".cabal" ==) . takeExtension) $ fs
+  mods <- fmap fold . traverse (discoverCabalModulesWith scope opts) . filter ((".cabal" ==) . takeExtension) $ fs
 
   let modMap = foldMap (\m@Module{..} -> Map.singleton name m) mods
   mg <- case pruneTo of
